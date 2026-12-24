@@ -1,22 +1,20 @@
-# ميزاني — تطبيق PWA لمتابعة الوزن والسعرات
+# ميزاني — تطبيق PWA وأندرويد (TWA)
 
-تطبيق ويب تقدمي (PWA) بواجهة عربية عصرية بخط Cairo لتسجيل الوزن الأسبوعي والسعرات اليومية ومتابعة هدفك (مثلاً من 55 إلى 65 كجم في 4 شهور). البيانات تحفظ محلياً على جهازك (`localStorage`) مع إمكانية التصدير والاستيراد بصيغة JSON.
+رابط الاستضافة الرسمي: https://moazapps.github.io/Mezan/
 
-## طريقة الرفع على GitHub Pages
+## الملفات الأساسية في الحزمة
+- `index.html` — واجهة التطبيق كاملة (بما فيها GA4 وفاحص تحديثات APK من GitHub Releases)
+- `manifest.json` — إعدادات التثبيت كـ PWA / TWA
+- `sw.js` — العمل أوفلاين بنظام Network-First مع قائمة `ASSETS_TO_CACHE`
+- `icon-192.png` و `icon-512.png` — الأيقونة الرسمية للتطبيق
 
-1. أنشئ مستودعاً جديداً (Repository) على GitHub (مثلاً `mizani`).
-2. ارفع جميع الملفات الموجودة داخل هذا المجلد إلى الفرع الرئيسي (`main`):
-   - `index.html`
-   - `manifest.json`
-   - `sw.js`
-   - `icon-192.png`
-   - `icon-512.png`
-3. من صفحة المستودع افتح **Settings** ثم **Pages**.
-4. تحت **Build and deployment** اختر **Deploy from a branch** وحدد الفرع `main` والمجلد `/ (root)` ثم اضغط **Save**.
-5. بعد دقيقة تقريباً سيصبح التطبيق متاحاً على الرابط:
-   `https://<username>.github.io/<repo>/`
-
-## التثبيت على الموبايل (PWA)
-
-- **Android (Chrome):** افتح الرابط ← قائمة الثلاث نقاط ← **إضافة إلى الشاشة الرئيسية (Install app)**.
-- **iPhone (Safari):** افتح الرابط ← زر المشاركة (Share) ← **إضافة إلى الشاشة الرئيسية (Add to Home Screen)**.
+## خطوات سريعة بعد الرفع
+1. **تفعيل إحصائيات Google Analytics 4 (GA4):**
+   افتح `index.html` واستبدل `G-XXXXXXXXXX` بمعرّف القياس الفعلي الخاص بك. التطبيق يرسل تلقائياً:
+   - `display_mode`: `standalone` (مُثبّت كـ PWA/TWA) أو `browser` (متصفح عادي)
+   - `app_installed_pwa`: عند تثبيت المستخدم للتطبيق عبر حدث `appinstalled`
+2. **نشر تحديثات APK عبر GitHub Releases:**
+   - اربط رابط `https://moazapps.github.io/Mezan/` بـ PWABuilder أو Bubblewrap لإنشاء ملف `.apk`.
+   - ارفع ملف `.apk` داخل **Releases** في المستودع `moazapps/Mezan` برقم إصدار أعلى مثل `v1.1.0`.
+   - حدّث `CURRENT_APP_VERSION` في `index.html` داخل النسخة الجديدة، والمستخدمون على الإصدارات الأقدم سيظهر لهم شريط تحميل التحديث تلقائياً.
+3. **إخلاء مسؤولية أمني:** لا تضع أي مفاتيح API سرية أو بيانات حساسة داخل ملفات الواجهة لأنها ظاهرة للجميع على GitHub Pages.

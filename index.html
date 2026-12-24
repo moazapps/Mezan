@@ -10,6 +10,30 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+
+  <!-- Google Tag / GA4 (GTM-PJL4LFKV) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJL4LFKV"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+
+    const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || window.navigator.standalone === true;
+    const appDisplayMode = isStandalone ? 'standalone' : 'browser';
+
+    window.dataLayer.push({
+      event: 'app_open',
+      display_mode: appDisplayMode
+    });
+
+    window.addEventListener('appinstalled', () => {
+      window.dataLayer.push({
+        event: 'app_installed_pwa',
+        method: 'pwa_install_prompt'
+      });
+    });
+  </script>
   <title>ميزاني — متابعة الوزن والسعرات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -243,6 +267,15 @@
       <button id="reloadAppBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white text-indigo-700 text-xs font-extrabold shrink-0 hover:bg-indigo-50 transition">
         تحديث الآن
       </button>
+    </div>
+
+    <!-- APK Update Banner (from GitHub Releases API) -->
+    <div id="apkUpdateBanner" class="hidden mb-4 px-4 py-3 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 text-white shadow-md flex flex-wrap items-center justify-between gap-2">
+      <p id="apkUpdateText" class="text-xs sm:text-sm font-bold">يتوفر إصدار أندرويد (APK) جديد من ميزاني!</p>
+      <a id="apkDownloadLink" href="https://github.com/moazapps/Mezan/releases/latest" target="_blank" rel="noopener noreferrer"
+        class="px-3.5 py-1.5 rounded-xl bg-white text-emerald-700 text-xs font-extrabold shrink-0 hover:bg-emerald-50 transition">
+        تحميل التحديث
+      </a>
     </div>
 
     <!-- Today's Dual Date (Gregorian & Hijri) -->
@@ -2425,6 +2458,57 @@
     updateNotifStatusUI();
     checkWeeklyWeighNotification();
 
+    // إعدادات المستودع والإصدار الحالي لفحص تحديثات الـ APK من GitHub Releases
+    const GITHUB_OWNER = 'moazapps';
+    const GITHUB_REPO = 'Mezan';
+    const CURRENT_APP_VERSION = '1.0.0';
+
+    function compareSemver(a, b) {
+      const pa = String(a || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+      const pb = String(b || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
+      }
+      return 0;
+    }
+
+    async function checkGitHubApkRelease() {
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`, {
+          headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (!res.ok) return;
+        const release = await res.json();
+        const latestTag = (release && release.tag_name) ? String(release.tag_name) : '';
+        if (!latestTag || compareSemver(latestTag, CURRENT_APP_VERSION) <= 0) return;
+
+        const apkAsset = Array.isArray(release.assets)
+          ? release.assets.find((a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk'))
+          : null;
+        const downloadUrl = (apkAsset && apkAsset.browser_download_url) || release.html_url;
+        if (!downloadUrl) return;
+
+        const banner = document.getElementById('apkUpdateBanner');
+        const text = document.getElementById('apkUpdateText');
+        const link = document.getElementById('apkDownloadLink');
+        if (banner && text && link) {
+          text.textContent = `يتوفر إصدار أندرويد جديد (${latestTag}) من ميزاني!`;
+          link.href = downloadUrl;
+          banner.classList.remove('hidden');
+          if (typeof sendLocalNotification === 'function') {
+            sendLocalNotification('تحديث جديد لتطبيق ميزاني', `الإصدار ${latestTag} متاح للتحميل الآن من GitHub Releases.`);
+          }
+        }
+      } catch (e) {
+        // Offline or no releases published yet — fail silently
+      }
+    }
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
@@ -2439,7 +2523,10 @@
             });
           });
         }).catch(() => {});
+        checkGitHubApkRelease();
       });
+    } else {
+      window.addEventListener('load', checkGitHubApkRelease);
     }
   </script>
 </body>

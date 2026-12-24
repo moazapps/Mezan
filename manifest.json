@@ -1,13 +1,14 @@
 {
+  "id": "https://moazapps.github.io/Mezan/",
   "name": "ميزاني — متابعة الوزن والسعرات",
   "short_name": "ميزاني",
-  "description": "تطبيق عربي بسيط لتسجيل الوزن الأسبوعي والسعرات اليومية ومتابعة هدفك.",
+  "description": "تطبيق عربي بسيط لتسجيل الوزن الأسبوعي والسعرات اليومية والماكروز ومتابعة هدفك.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8fafc",
+  "background_color": "#f0fdfa",
   "theme_color": "#10b981",
   "icons": [
     {

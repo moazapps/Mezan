@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mizani-pwa-v2';
-const ASSETS = [
+const CACHE_NAME = 'mezan-pwa-v3';
+const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
@@ -9,7 +9,9 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -30,14 +32,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-First: pulls the latest update from GitHub Pages automatically when online,
-// and falls back to the cached version when offline.
+// Network-First: fetches latest version when online, falls back to cache when offline.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        if (res.ok && event.request.url.startsWith(self.location.origin)) {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
