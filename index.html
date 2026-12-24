@@ -2476,6 +2476,76 @@
       return 0;
     }
 
+
+    const NOTICE_DISMISSED_KEY = 'mizani_dismissed_notice_v1';
+    const NOTICE_STYLES = {
+      welcome: { header: 'from-emerald-600 via-teal-600 to-cyan-600', icon: '👋' },
+      info:    { header: 'from-sky-600 via-indigo-600 to-blue-600', icon: '💡' },
+      warning: { header: 'from-amber-500 via-orange-500 to-amber-600', icon: '⚠️' },
+      update:  { header: 'from-indigo-600 via-violet-600 to-fuchsia-600', icon: '🚀' }
+    };
+
+    function closeRemoteNotice(noticeId) {
+      const modal = document.getElementById('remoteNoticeModal');
+      if (modal) modal.classList.add('hidden');
+      if (noticeId) {
+        try { localStorage.setItem(NOTICE_DISMISSED_KEY, String(noticeId)); } catch (e) {}
+      }
+    }
+
+    async function checkRemoteNotice() {
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch(`./notice.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || data.active !== true || !data.id || !data.message) return;
+
+        let lastDismissed = '';
+        try { lastDismissed = localStorage.getItem(NOTICE_DISMISSED_KEY) || ''; } catch (e) {}
+        if (lastDismissed === String(data.id)) return;
+
+        const modal = document.getElementById('remoteNoticeModal');
+        const header = document.getElementById('remoteNoticeHeader');
+        const iconEl = document.getElementById('remoteNoticeIcon');
+        const titleEl = document.getElementById('remoteNoticeTitle');
+        const msgEl = document.getElementById('remoteNoticeMessage');
+        const linkEl = document.getElementById('remoteNoticeLink');
+        const dismissBtn = document.getElementById('remoteNoticeDismissBtn');
+        const closeBtn = document.getElementById('remoteNoticeCloseBtn');
+        if (!modal || !header || !titleEl || !msgEl || !dismissBtn || !closeBtn) return;
+
+        const style = NOTICE_STYLES[data.type] || NOTICE_STYLES.welcome;
+        header.className = `px-5 py-4 bg-gradient-to-l ${style.header} text-white flex items-center justify-between gap-3`;
+        if (iconEl) iconEl.textContent = style.icon;
+        titleEl.textContent = String(data.title || 'رسالة من ميزاني');
+        msgEl.textContent = String(data.message);
+        dismissBtn.textContent = String(data.buttonText || 'فهمت');
+
+        if (linkEl) {
+          const url = typeof data.linkUrl === 'string' ? data.linkUrl.trim() : '';
+          if (url && (url.startsWith('https://') || url.startsWith('http://'))) {
+            linkEl.href = url;
+            linkEl.textContent = String(data.linkText || 'فتح الرابط');
+            linkEl.classList.remove('hidden');
+          } else {
+            linkEl.classList.add('hidden');
+          }
+        }
+
+        const handleClose = () => closeRemoteNotice(data.id);
+        dismissBtn.onclick = handleClose;
+        closeBtn.onclick = handleClose;
+        modal.onclick = (e) => {
+          if (e.target === modal) handleClose();
+        };
+
+        modal.classList.remove('hidden');
+      } catch (e) {
+        // Offline or notice.json missing — fail silently
+      }
+    }
+
     async function checkGitHubApkRelease() {
       if (!navigator.onLine) return;
       try {
@@ -2524,10 +2594,41 @@
           });
         }).catch(() => {});
         checkGitHubApkRelease();
+        checkRemoteNotice();
       });
     } else {
-      window.addEventListener('load', checkGitHubApkRelease);
+      window.addEventListener('load', () => {
+        checkGitHubApkRelease();
+        checkRemoteNotice();
+      });
     }
   </script>
+
+  <!-- Remote Notice Modal (controlled via notice.json on GitHub) -->
+  <div id="remoteNoticeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div id="remoteNoticeCard" class="w-full max-w-sm rounded-3xl overflow-hidden bg-white dark:bg-slate-800 shadow-2xl border border-slate-200/80 dark:border-slate-700/80 fade-in">
+      <div id="remoteNoticeHeader" class="px-5 py-4 bg-gradient-to-l from-emerald-600 via-teal-600 to-cyan-600 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="remoteNoticeIcon" class="w-9 h-9 rounded-2xl bg-white/20 flex items-center justify-center text-lg shrink-0">📢</span>
+          <h3 id="remoteNoticeTitle" class="text-base font-extrabold leading-snug break-words">رسالة من ميزاني</h3>
+        </div>
+        <button id="remoteNoticeCloseBtn" type="button" aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold transition shrink-0">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="remoteNoticeMessage" class="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line"></p>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <a id="remoteNoticeLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="hidden flex-1 text-center px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-extrabold hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+            فتح الرابط
+          </a>
+          <button id="remoteNoticeDismissBtn" type="button"
+            class="flex-1 px-4 py-2.5 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 text-white text-xs sm:text-sm font-extrabold shadow-md hover:opacity-95 transition">
+            فهمت
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

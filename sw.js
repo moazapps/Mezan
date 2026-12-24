@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mezan-pwa-v3';
+const CACHE_NAME = 'mezan-pwa-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -33,10 +33,16 @@ self.addEventListener('activate', (event) => {
 });
 
 // Network-First: fetches latest version when online, falls back to cache when offline.
+// notice.json is always fetched live from network so remote messages update immediately.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
+
+  if (reqUrl.pathname.endsWith('/notice.json') || reqUrl.pathname === '/notice.json') {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)
