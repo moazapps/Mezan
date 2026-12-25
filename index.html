@@ -398,7 +398,7 @@
             <span id="streakDaysVal">0</span>
             <span class="text-xs font-semibold text-slate-400">يوم</span>
           </p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">أيام متتالية (90%+)</p>
+          <p id="todayAdherenceBadge" class="text-[11px] font-bold text-rose-600 dark:text-rose-300 mt-2">التزام اليوم: 0% (المرن ≥ 70%)</p>
         </div>
       </section>
 
@@ -430,6 +430,18 @@
           <p class="text-xs text-white/90 mt-1">قريباً في التحديثات القادمة من mz apps — مساعد ذكي يساعدك في وجباتك ويجاوب أسئلتك حسب هدفك.</p>
         </div>
       </section>
+    
+      <button id="openFeedbackBtn" type="button" class="w-full text-right rounded-3xl bg-white/90 dark:bg-slate-800/80 border border-emerald-200/80 dark:border-emerald-500/30 p-4 shadow-sm hover:shadow-md hover:border-emerald-400/70 transition flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xl shadow-md shadow-emerald-500/20 shrink-0">💬</span>
+          <div class="min-w-0">
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">اقترح ميزة أو ابعت رأيك</p>
+            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">شاركنا فكرتك أو أكلة مصرية ناقصة من جوه التطبيق مباشرة</p>
+          </div>
+        </div>
+        <span class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold shrink-0">إرسال ←</span>
+      </button>
+
     </main>
 
     <!-- TAB 2: WEIGHTS -->
@@ -538,6 +550,23 @@
               <option value="غدا">غدا</option>
               <option value="عشا">عشا</option>
             </select>
+          </div>
+          <div class="sm:col-span-12 grid grid-cols-3 gap-2.5 pt-1">
+            <div>
+              <label for="mProteinInput" class="block text-[11px] font-bold text-sky-600 dark:text-sky-300 mb-1">بروتين (جم) <span class="text-slate-400 font-normal">اختياري</span></label>
+              <input id="mProteinInput" type="number" min="0" max="500" step="0.1" placeholder="0"
+                class="w-full h-10 px-3 rounded-xl bg-sky-50/70 dark:bg-sky-500/10 border border-sky-200/80 dark:border-sky-500/30 text-sm font-bold tabular text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div>
+              <label for="mCarbsInput" class="block text-[11px] font-bold text-amber-600 dark:text-amber-300 mb-1">كارب (جم) <span class="text-slate-400 font-normal">اختياري</span></label>
+              <input id="mCarbsInput" type="number" min="0" max="1000" step="0.1" placeholder="0"
+                class="w-full h-10 px-3 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 text-sm font-bold tabular text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label for="mFatInput" class="block text-[11px] font-bold text-rose-600 dark:text-rose-300 mb-1">دهون (جم) <span class="text-slate-400 font-normal">اختياري</span></label>
+              <input id="mFatInput" type="number" min="0" max="500" step="0.1" placeholder="0"
+                class="w-full h-10 px-3 rounded-xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/30 text-sm font-bold tabular text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
           </div>
           <div class="sm:col-span-12 flex flex-wrap items-center justify-between gap-3">
             <button type="submit"
@@ -882,6 +911,10 @@
         وصلت لوزن 65.0 كجم — تقدر دلوقتي تثبّت وزنك أو تبدأ هدف جديد.
       </p>
       <div class="space-y-2.5">
+        <button id="openCertificateBtn" type="button"
+          class="w-full h-11 px-4 rounded-2xl bg-gradient-to-l from-amber-500 via-yellow-500 to-amber-600 hover:opacity-95 text-slate-950 font-extrabold text-sm shadow-md shadow-amber-500/25 transition">
+          🏆 عرض وتحميل شهادة التقدير
+        </button>
         <button id="switchMaintainBtn" type="button"
           class="w-full h-11 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-sm shadow-emerald-500/25 transition">
           التحويل لثبات الوزن عند وزنك الجديد
@@ -1207,32 +1240,81 @@
       document.getElementById('weeksLeftVal').textContent = weeksLeft;
       document.getElementById('targetDateText').textContent = `تاريخ الهدف: ${formatArabicDate(targetDate)}`;
 
-      // Streak calculation adapted to goal mode (gain / maintain / lose)
-      let streak = 0;
-      const dayTotals = {};
+      // Flexible daily adherence scoring (0-100%) — no need to hit calories exactly!
+      const dayStats = {};
       state.meals.forEach((m) => {
-        dayTotals[m.date] = (dayTotals[m.date] || 0) + Number(m.calories || 0);
+        const d = m.date;
+        if (!dayStats[d]) dayStats[d] = { cal: 0, protein: 0, count: 0, hasMacros: false };
+        dayStats[d].cal += Number(m.calories || 0);
+        const p = Number(m.protein || 0);
+        dayStats[d].protein += p;
+        if (p > 0 || Number(m.carbs || 0) > 0 || Number(m.fat || 0) > 0) dayStats[d].hasMacros = true;
+        dayStats[d].count += 1;
       });
-      const meetsGoal = (cal) => {
-        if (!cal || cal <= 0) return false;
-        if (mode === 'lose') return cal <= dailyCalories * 1.05;
-        if (mode === 'maintain') return cal >= dailyCalories * 0.85 && cal <= dailyCalories * 1.15;
-        return cal >= dailyCalories * 0.9;
+      const computeAdherence = (d) => {
+        const st = dayStats[d];
+        if (!st || st.count === 0 || st.cal <= 0 || dailyCalories <= 0) return 0;
+        let score = 25; // logging meals
+        const ratio = st.cal / dailyCalories;
+        const diff = Math.abs(ratio - 1);
+        if (mode === 'lose') {
+          if (ratio >= 0.75 && ratio <= 1.05) score += 55;
+          else if (ratio >= 0.65 && ratio <= 1.12) score += 45;
+          else if (ratio >= 0.50 && ratio <= 1.20) score += 30;
+          else score += 12;
+        } else if (mode === 'maintain') {
+          if (diff <= 0.10) score += 55;
+          else if (diff <= 0.15) score += 45;
+          else if (diff <= 0.25) score += 30;
+          else score += 12;
+        } else {
+          if (ratio >= 0.90 && ratio <= 1.15) score += 55;
+          else if (ratio >= 0.80 && ratio <= 1.22) score += 45;
+          else if (ratio >= 0.65 && ratio <= 1.30) score += 30;
+          else score += 12;
+        }
+        const weightRef = currentWeight || Number(state.goal.startWeight || 60);
+        const targetProtein = Math.max(40, weightRef * (mode === 'maintain' ? 1.4 : 1.6));
+        if (st.hasMacros && st.protein > 0) {
+          score += Math.min(20, Math.round((st.protein / targetProtein) * 20));
+        } else {
+          score += st.count >= 3 ? 20 : st.count === 2 ? 15 : 10;
+        }
+        return Math.min(100, Math.round(score));
       };
+      const meetsGoal = (d) => computeAdherence(d) >= 70;
+      let streak = 0;
       let cursor = todayISO();
-      if (meetsGoal(dayTotals[cursor])) {
-        while (meetsGoal(dayTotals[cursor])) {
+      if (meetsGoal(cursor)) {
+        while (meetsGoal(cursor)) {
           streak += 1;
           cursor = addDays(cursor, -1);
         }
       } else {
         cursor = addDays(cursor, -1);
-        while (meetsGoal(dayTotals[cursor])) {
+        while (meetsGoal(cursor)) {
           streak += 1;
           cursor = addDays(cursor, -1);
         }
       }
       document.getElementById('streakDaysVal').textContent = streak;
+      const todayScore = computeAdherence(today);
+      const adhBadge = document.getElementById('todayAdherenceBadge');
+      if (adhBadge) {
+        adhBadge.textContent = todayScore > 0
+          ? `التزام اليوم: ${todayScore}% (المرن ≥ 70%)`
+          : 'التزام اليوم: 0% (سجّل وجبتك)';
+        adhBadge.className = 'text-[11px] font-bold mt-2 ' + (
+          todayScore >= 80 ? 'text-emerald-600 dark:text-emerald-300'
+          : todayScore >= 60 ? 'text-amber-600 dark:text-amber-300'
+          : 'text-rose-600 dark:text-rose-300'
+        );
+      }
+      // Compute overall average adherence across logged days for certificate
+      const loggedDays = Object.keys(dayStats);
+      window.__mizaniAvgAdherence = loggedDays.length
+        ? Math.round(loggedDays.reduce((sum, d) => sum + computeAdherence(d), 0) / loggedDays.length)
+        : (todayScore || 100);
 
       // Weekly weigh-in reminder banner
       const weighDay = Number(state.profile.weighDay !== undefined ? state.profile.weighDay : 5);
@@ -1667,20 +1749,43 @@
       const name = document.getElementById('mNameInput').value.trim();
       const calories = parseInt(document.getElementById('mCalInput').value, 10);
       const category = document.getElementById('mCatInput').value;
+      const protein = Math.max(0, Number(document.getElementById('mProteinInput').value) || 0);
+      const carbs = Math.max(0, Number(document.getElementById('mCarbsInput').value) || 0);
+      const fat = Math.max(0, Number(document.getElementById('mFatInput').value) || 0);
       if (!name || !Number.isFinite(calories) || calories <= 0) return;
-      state.meals.push({ id: makeId(), date: selectedCalDate, name, calories, category });
+      state.meals.push({
+        id: makeId(),
+        date: selectedCalDate,
+        name,
+        calories,
+        protein: Math.round(protein * 10) / 10,
+        carbs: Math.round(carbs * 10) / 10,
+        fat: Math.round(fat * 10) / 10,
+        category,
+      });
       const saveFav = document.getElementById('saveFavCheck').checked;
       if (saveFav) {
         state.favorites = state.favorites || [];
         const exists = state.favorites.some((f) => f.name === name && Number(f.calories) === calories);
         if (!exists) {
-          state.favorites.push({ id: makeId(), name, calories, category });
+          state.favorites.push({
+            id: makeId(),
+            name,
+            calories,
+            protein: Math.round(protein * 10) / 10,
+            carbs: Math.round(carbs * 10) / 10,
+            fat: Math.round(fat * 10) / 10,
+            category,
+          });
         }
         document.getElementById('saveFavCheck').checked = false;
       }
       saveState();
       document.getElementById('mNameInput').value = '';
       document.getElementById('mCalInput').value = '';
+      document.getElementById('mProteinInput').value = '';
+      document.getElementById('mCarbsInput').value = '';
+      document.getElementById('mFatInput').value = '';
       renderAll();
       showToast(saveFav ? 'تمت إضافة الوجبة وحفظها في المفضلة' : 'تمت إضافة الوجبة');
     });
@@ -2115,7 +2220,8 @@
       { name: 'صدور فراخ مشوية', category: 'غدا', unitName: 'صدر صغير', unitGrams: 150, cal100: 165, p100: 31, c100: 0, f100: 3.6 },
       { name: 'فراخ بانيه مقلي', category: 'غدا', unitName: 'قطعة', unitGrams: 100, cal100: 275, p100: 22, c100: 16, f100: 14 },
       { name: 'ورك فراخ مشوي', category: 'غدا', unitName: 'ورك', unitGrams: 140, cal100: 209, p100: 26, c100: 0, f100: 11 },
-      { name: 'لحمة مسلوقة / مشوية', category: 'غدا', unitName: 'قطعة', unitGrams: 75, cal100: 215, p100: 26, c100: 0, f100: 12 },
+      { name: 'لحمة مسلوقة', category: 'غدا', unitName: 'قطعة متوسطة', unitGrams: 100, cal100: 195, p100: 28, c100: 0, f100: 9 },
+      { name: 'لحمة مشوية', category: 'غدا', unitName: 'قطعة متوسطة', unitGrams: 100, cal100: 230, p100: 27, c100: 0, f100: 13 },
       { name: 'كفتة مشوية', category: 'غدا', unitName: 'صابع', unitGrams: 50, cal100: 260, p100: 21, c100: 4, f100: 18 },
       { name: 'شاورما فراخ سوري', category: 'غدا', unitName: 'ساندوتش', unitGrams: 240, cal100: 205, p100: 13, c100: 20, f100: 8 },
       { name: 'سمك بلطي مشوي', category: 'غدا', unitName: 'سمكة متوسطة', unitGrams: 180, cal100: 133, p100: 26, c100: 0, f100: 2.7 },
@@ -2148,12 +2254,46 @@
       { name: 'بطاطا مشوية', category: 'سناك', unitName: 'حبة متوسطة', unitGrams: 180, cal100: 90, p100: 2, c100: 21, f100: 0.1 },
       // مشروبات وحلويات
       { name: 'لبن كامل الدسم', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 61, p100: 3.2, c100: 4.8, f100: 3.3 },
-      { name: 'عسل أبيض / أسود', category: 'مشروبات وحلويات', unitName: 'ملعقة كبيرة', unitGrams: 21, cal100: 304, p100: 0.3, c100: 82, f100: 0 },
+      { name: 'عسل أسود', category: 'مشروبات وحلويات', unitName: 'ملعقة كبيرة', unitGrams: 20, cal100: 290, p100: 0, c100: 75, f100: 0.1 },
+      { name: 'عسل أبيض', category: 'مشروبات وحلويات', unitName: 'ملعقة كبيرة', unitGrams: 21, cal100: 304, p100: 0.3, c100: 82, f100: 0 },
       { name: 'عصير قصب', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 84, p100: 0, c100: 21, f100: 0 },
       { name: 'عصير مانجو طبيعي', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 68, p100: 0.5, c100: 17, f100: 0.2 },
       { name: 'بسبوسة بالسمنة', category: 'مشروبات وحلويات', unitName: 'قطعة', unitGrams: 80, cal100: 410, p100: 4.5, c100: 56, f100: 19 },
       { name: 'كنافة بالمكسرات', category: 'مشروبات وحلويات', unitName: 'قطعة', unitGrams: 90, cal100: 430, p100: 6, c100: 52, f100: 22 },
       { name: 'أم علي', category: 'مشروبات وحلويات', unitName: 'طبق صغير', unitGrams: 150, cal100: 255, p100: 6, c100: 30, f100: 12 },
+      { name: 'عيش شمسي صعيدي', category: 'فطار', unitName: 'ربع رغيف كبير', unitGrams: 100, cal100: 255, p100: 8.5, c100: 52, f100: 1.4 },
+      { name: 'فول بالسمنة البلدي', category: 'فطار', unitName: 'طبق صغير', unitGrams: 180, cal100: 165, p100: 7.5, c100: 17, f100: 7.5 },
+      { name: 'شكشوكة بالبيض والطماطم', category: 'فطار', unitName: 'طبق صغير', unitGrams: 150, cal100: 135, p100: 7.5, c100: 5, f100: 9.5 },
+      { name: 'جبنة قديمة (مش)', category: 'فطار', unitName: 'ملعقة كبيرة', unitGrams: 30, cal100: 260, p100: 18, c100: 3, f100: 20 },
+      { name: 'جبنة بيضاء ملح خفيف', category: 'فطار', unitName: 'ملعقة كبيرة', unitGrams: 30, cal100: 160, p100: 12, c100: 2.5, f100: 11 },
+      { name: 'بيصارة مصرية', category: 'فطار', unitName: 'طبق صغير', unitGrams: 180, cal100: 115, p100: 6.5, c100: 16, f100: 2.5 },
+      { name: 'كبدة إسكندراني', category: 'غدا', unitName: 'طبق صغير', unitGrams: 150, cal100: 205, p100: 21, c100: 5, f100: 11 },
+      { name: 'ساندوتش كبدة إسكندراني', category: 'غدا', unitName: 'ساندوتش', unitGrams: 150, cal100: 245, p100: 14, c100: 28, f100: 8.5 },
+      { name: 'ممبار محشي ومقلي', category: 'غدا', unitName: 'قطعة', unitGrams: 80, cal100: 270, p100: 9, c100: 26, f100: 14 },
+      { name: 'حمام محشي رز/فريك', category: 'غدا', unitName: 'فرد حمام', unitGrams: 220, cal100: 235, p100: 18, c100: 14, f100: 12 },
+      { name: 'سمك بوري مشوي', category: 'غدا', unitName: 'سمكة متوسطة', unitGrams: 200, cal100: 155, p100: 22, c100: 0, f100: 7 },
+      { name: 'رقاق باللحمة المفرومة', category: 'غدا', unitName: 'قطعة', unitGrams: 120, cal100: 285, p100: 12, c100: 25, f100: 15 },
+      { name: 'كشك مصري', category: 'غدا', unitName: 'طبق صغير', unitGrams: 180, cal100: 130, p100: 5, c100: 15, f100: 5.5 },
+      { name: 'عدس بجبة مطبوخ', category: 'غدا', unitName: 'طبق صغير', unitGrams: 180, cal100: 120, p100: 8, c100: 19, f100: 1.5 },
+      { name: 'فاصوليا بيضاء بالصلصة', category: 'غدا', unitName: 'طبق صغير', unitGrams: 180, cal100: 118, p100: 6.5, c100: 18, f100: 2 },
+      { name: 'لوبيا بالصلصة', category: 'غدا', unitName: 'طبق صغير', unitGrams: 180, cal100: 115, p100: 6.2, c100: 17, f100: 2 },
+      { name: 'بسلة بالجزر والصلصة', category: 'غدا', unitName: 'طبق صغير', unitGrams: 180, cal100: 85, p100: 4, c100: 12, f100: 2.2 },
+      { name: 'سبانخ مطبوخة', category: 'غدا', unitName: 'طبق صغير', unitGrams: 180, cal100: 72, p100: 3.5, c100: 6, f100: 3.8 },
+      { name: 'فريك مطبوخ', category: 'غدا', unitName: 'طبق صغير', unitGrams: 150, cal100: 145, p100: 4.5, c100: 27, f100: 2.2 },
+      { name: 'قرنبيط مقلي', category: 'غدا', unitName: 'قطعة متوسطة', unitGrams: 60, cal100: 190, p100: 4.5, c100: 14, f100: 13 },
+      { name: 'باذنجان مقلي', category: 'غدا', unitName: 'شريحة', unitGrams: 40, cal100: 225, p100: 1.5, c100: 12, f100: 19 },
+      { name: 'بابا غنوج', category: 'سناك', unitName: 'ملعقة كبيرة', unitGrams: 30, cal100: 175, p100: 3.5, c100: 11, f100: 13 },
+      { name: 'بطيخ', category: 'سناك', unitName: 'شريحة متوسطة', unitGrams: 200, cal100: 30, p100: 0.6, c100: 7.6, f100: 0.2 },
+      { name: 'جوافة', category: 'سناك', unitName: 'حبة متوسطة', unitGrams: 100, cal100: 68, p100: 2.6, c100: 14, f100: 1 },
+      { name: 'تين برشومي', category: 'سناك', unitName: 'حبة متوسطة', unitGrams: 50, cal100: 74, p100: 0.8, c100: 19, f100: 0.3 },
+      { name: 'رز بلبن', category: 'مشروبات وحلويات', unitName: 'طبق صغير', unitGrams: 150, cal100: 140, p100: 3.5, c100: 24, f100: 3.2 },
+      { name: 'مهلبية باللبن', category: 'مشروبات وحلويات', unitName: 'طبق صغير', unitGrams: 140, cal100: 125, p100: 3, c100: 20, f100: 3.5 },
+      { name: 'قطايف بالمكسرات', category: 'مشروبات وحلويات', unitName: 'حبة', unitGrams: 55, cal100: 365, p100: 5, c100: 48, f100: 17 },
+      { name: 'عصير قمر الدين', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 88, p100: 0.4, c100: 22, f100: 0.1 },
+      { name: 'سوبيا', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 112, p100: 1.5, c100: 20, f100: 3 },
+      { name: 'تمر هندي محلى', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 64, p100: 0.3, c100: 16, f100: 0 },
+      { name: 'كركديه محلى', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 48, p100: 0, c100: 12, f100: 0 },
+      { name: 'خروب', category: 'مشروبات وحلويات', unitName: 'كوب', unitGrams: 250, cal100: 68, p100: 0.5, c100: 16.5, f100: 0.1 },
     ];
 
     let activeFoodCat = 'الكل';
@@ -2438,6 +2578,371 @@
       window.location.reload();
     });
 
+
+
+    // Luxury Goal Certificate Canvas Renderer (1600x900)
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    async function renderGoalCertificate(achievedWeight) {
+      const canvas = document.getElementById('certificateCanvas');
+      if (!canvas) return;
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (e) {}
+      }
+      const ctx = canvas.getContext('2d');
+      const W = 1600, H = 900;
+
+      // Velvet midnight-emerald gradient background
+      const bg = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H / 2, W * 0.65);
+      bg.addColorStop(0, '#0f4c45');
+      bg.addColorStop(0.55, '#072a2e');
+      bg.addColorStop(1, '#021218');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle ambient gold glow behind title
+      const glow = ctx.createRadialGradient(W / 2, 290, 20, W / 2, 290, 380);
+      glow.addColorStop(0, 'rgba(234, 179, 8, 0.16)');
+      glow.addColorStop(1, 'rgba(234, 179, 8, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Brushed gold gradient
+      const gold = ctx.createLinearGradient(0, 0, W, H);
+      gold.addColorStop(0, '#f5d076');
+      gold.addColorStop(0.5, '#d4af37');
+      gold.addColorStop(1, '#f3d98b');
+
+      // Double gold frame
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 6;
+      drawRoundRect(ctx, 36, 36, W - 72, H - 72, 28);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(245, 208, 118, 0.45)';
+      ctx.lineWidth = 2;
+      drawRoundRect(ctx, 56, 56, W - 112, H - 112, 20);
+      ctx.stroke();
+
+      // Minimal corner accents
+      const corners = [
+        [36, 36, 1, 1], [W - 36, 36, -1, 1],
+        [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]
+      ];
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 4;
+      corners.forEach(([cx, cy, dx, dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + dx * 32, cy + dy * 72);
+        ctx.lineTo(cx + dx * 32, cy + dy * 32);
+        ctx.lineTo(cx + dx * 72, cy + dy * 32);
+        ctx.stroke();
+      });
+
+      // Top circular 3-arc emblem
+      const ex = W / 2, ey = 135;
+      const arcs = [
+        { s: -Math.PI * 0.8, e: -Math.PI * 0.15, c: '#10b981' },
+        { s: Math.PI * 0.0, e: Math.PI * 0.65, c: '#f59e0b' },
+        { s: Math.PI * 0.8, e: Math.PI * 1.12, c: '#38bdf8' }
+      ];
+      ctx.lineWidth = 11;
+      ctx.lineCap = 'round';
+      arcs.forEach((a) => {
+        ctx.beginPath();
+        ctx.strokeStyle = a.c;
+        ctx.arc(ex, ey, 42, a.s, a.e);
+        ctx.stroke();
+      });
+      ctx.lineCap = 'butt';
+
+      // Brand subtitle
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f5d076';
+      ctx.font = '700 22px Cairo, sans-serif';
+      ctx.fillText('ميزاني — mz apps', W / 2, 212);
+
+      // Headline
+      ctx.fillStyle = gold;
+      ctx.font = '800 62px Cairo, sans-serif';
+      ctx.fillText('شهادة تقدير وإنجاز', W / 2, 294);
+
+      // Intro line (correct grammar)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 28px Cairo, sans-serif';
+      ctx.fillText('يَمنح تطبيق ميزاني هذه الشهادة إلى', W / 2, 355);
+
+      // Recipient Name
+      const rawName = (state.profile && state.profile.name ? state.profile.name.trim() : '');
+      const displayName = rawName || 'بطل ميزاني';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 64px Cairo, sans-serif';
+      ctx.fillText(displayName, W / 2, 438);
+
+      // Fine gold divider beneath name
+      ctx.strokeStyle = 'rgba(245, 208, 118, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 210, 466);
+      ctx.lineTo(W / 2 + 210, 466);
+      ctx.stroke();
+
+      // Goal badge line
+      const modeLabel = state.goal.mode === 'lose' ? 'إنقاص الوزن'
+        : state.goal.mode === 'maintain' ? 'ثبات الوزن' : 'زيادة الوزن';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 26px Cairo, sans-serif';
+      ctx.fillText(`لنجاحه في تحقيق هدفه بنجاح في: ${modeLabel}`, W / 2, 514);
+
+      // 4 Stat cards
+      const startW = Number(state.goal.startWeight || achievedWeight);
+      const finalW = Number(achievedWeight || state.goal.targetWeight || startW);
+      const startDate = state.goal.startDate || todayISO();
+      const daysElapsed = Math.max(1, Math.round((new Date(todayISO() + 'T00:00:00') - new Date(startDate + 'T00:00:00')) / 86400000));
+      const weeksElapsed = Math.max(1, Math.round(daysElapsed / 7));
+      const avgAdh = Math.min(100, Math.max(0, Number(window.__mizaniAvgAdherence || 90)));
+      const dateStr = formatArabicDate(todayISO());
+
+      const boxes = [
+        { label: 'التاريخ', val: dateStr },
+        { label: 'المدة', val: `${weeksElapsed} أسبوع` },
+        { label: 'الرحلة', val: `${startW.toFixed(1)} ← ${finalW.toFixed(1)} كجم` },
+        { label: 'نسبة الالتزام', val: `${avgAdh}%` }
+      ];
+      const boxW = 305, boxH = 108, gap = 26;
+      const totalW = boxes.length * boxW + (boxes.length - 1) * gap;
+      const startX = (W - totalW) / 2;
+      const boxY = 560;
+
+      boxes.forEach((b, idx) => {
+        const bx = startX + idx * (boxW + gap);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        drawRoundRect(ctx, bx, boxY, boxW, boxH, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 208, 118, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f5d076';
+        ctx.font = '700 20px Cairo, sans-serif';
+        ctx.fillText(b.label, bx + boxW / 2, boxY + 40);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 26px Cairo, sans-serif';
+        ctx.fillText(b.val, bx + boxW / 2, boxY + 80);
+      });
+
+      // Center Gold Seal
+      const sx = W / 2, sy = 768;
+      // Ribbons
+      ctx.fillStyle = '#059669';
+      ctx.beginPath();
+      ctx.moveTo(sx - 24, sy + 20); ctx.lineTo(sx - 38, sy + 88); ctx.lineTo(sx - 18, sy + 72); ctx.lineTo(sx - 4, sy + 86); ctx.lineTo(sx - 2, sy + 20); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(sx + 24, sy + 20); ctx.lineTo(sx + 38, sy + 88); ctx.lineTo(sx + 18, sy + 72); ctx.lineTo(sx + 4, sy + 86); ctx.lineTo(sx + 2, sy + 20); ctx.closePath(); ctx.fill();
+
+      ctx.beginPath();
+      ctx.fillStyle = gold;
+      ctx.arc(sx, sy, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.strokeStyle = '#062e29';
+      ctx.lineWidth = 3;
+      ctx.arc(sx, sy, 43, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#052e29';
+      ctx.font = '800 19px Cairo, sans-serif';
+      ctx.fillText('إنجاز', sx, sy - 4);
+      ctx.fillText('معتمد', sx, sy + 22);
+
+      // Right signature
+      ctx.strokeStyle = 'rgba(245, 208, 118, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W - 430, 765);
+      ctx.lineTo(W - 140, 765);
+      ctx.stroke();
+      ctx.fillStyle = '#f5d076';
+      ctx.font = '700 24px Cairo, sans-serif';
+      ctx.fillText('معاذ صبري — mz apps', W - 285, 800);
+
+      // Left app URL
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 23px Cairo, sans-serif';
+      ctx.fillText('تطبيق ميزاني', 285, 765);
+      ctx.fillStyle = '#5eead4';
+      ctx.font = '700 20px Cairo, sans-serif';
+      ctx.fillText('moazapps.github.io/Mezan', 285, 798);
+    }
+
+    (function initCertificateModal() {
+      const openBtn = document.getElementById('openCertificateBtn');
+      const modal = document.getElementById('certificateModal');
+      const closeBtn = document.getElementById('closeCertificateBtn');
+      const closeFooterBtn = document.getElementById('closeCertificateFooterBtn');
+      const dlBtn = document.getElementById('downloadCertificateBtn');
+      if (!openBtn || !modal) return;
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      openBtn.addEventListener('click', async () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        await renderGoalCertificate(lastCelebratedWeight);
+      });
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      if (closeFooterBtn) closeFooterBtn.addEventListener('click', close);
+      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+      if (dlBtn) {
+        dlBtn.addEventListener('click', () => {
+          const canvas = document.getElementById('certificateCanvas');
+          if (!canvas) return;
+          const a = document.createElement('a');
+          a.download = 'mizani-certificate.png';
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+          showToast('تم تحميل شهادة التقدير بنجاح 🎉');
+        });
+      }
+    })();
+
+    // رابط استقبال رسائل الاقتراحات (Formspree أو Google Apps Script Web App)
+    // ضع الرابط هنا عشان توصلك كل الرسائل مباشرة من غير ما المستخدم يطلع بره التطبيق
+    const FEEDBACK_ENDPOINT = '';
+
+    (function initFeedbackModal() {
+      const openBtn = document.getElementById('openFeedbackBtn');
+      const modal = document.getElementById('feedbackModal');
+      const closeBtn = document.getElementById('closeFeedbackBtn');
+      const cancelBtn = document.getElementById('cancelFeedbackBtn');
+      const form = document.getElementById('feedbackForm');
+      const nameInput = document.getElementById('fbNameInput');
+      const msgInput = document.getElementById('fbMessageInput');
+      const statusText = document.getElementById('fbStatusText');
+      const submitBtn = document.getElementById('submitFeedbackBtn');
+      const typeBtns = Array.from(document.querySelectorAll('.fb-type-btn'));
+      if (!openBtn || !modal || !form) return;
+
+      let selectedType = 'اقتراح ميزة';
+
+      function setStatus(message, kind) {
+        if (!statusText) return;
+        statusText.textContent = message;
+        statusText.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'dark:bg-emerald-500/15', 'dark:text-emerald-300', 'bg-amber-50', 'text-amber-800', 'dark:bg-amber-500/15', 'dark:text-amber-300', 'bg-rose-50', 'text-rose-700', 'dark:bg-rose-500/15', 'dark:text-rose-300');
+        if (kind === 'success') {
+          statusText.classList.add('bg-emerald-50', 'text-emerald-700', 'dark:bg-emerald-500/15', 'dark:text-emerald-300');
+        } else if (kind === 'warn') {
+          statusText.classList.add('bg-amber-50', 'text-amber-800', 'dark:bg-amber-500/15', 'dark:text-amber-300');
+        } else {
+          statusText.classList.add('bg-rose-50', 'text-rose-700', 'dark:bg-rose-500/15', 'dark:text-rose-300');
+        }
+      }
+
+      function resetStatus() {
+        if (statusText) statusText.classList.add('hidden');
+      }
+
+      function openModal() {
+        resetStatus();
+        const savedName = typeof getNoticeUserName === 'function' ? getNoticeUserName() : '';
+        if (nameInput && !nameInput.value && savedName) {
+          try {
+            if (typeof state === 'object' && state && state.profile && typeof state.profile.name === 'string' && state.profile.name.trim()) {
+              nameInput.value = state.profile.name.trim();
+            } else {
+              nameInput.value = savedName;
+            }
+          } catch (e) {
+            nameInput.value = savedName;
+          }
+        }
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        modal.classList.add('hidden');
+      }
+
+      typeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedType = btn.getAttribute('data-fb-type') || 'اقتراح ميزة';
+          typeBtns.forEach((b) => {
+            b.className = 'fb-type-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition';
+          });
+          btn.className = 'fb-type-btn px-3 py-2 rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-200 text-xs font-extrabold transition';
+        });
+      });
+
+      openBtn.addEventListener('click', openModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const message = (msgInput && msgInput.value || '').trim();
+        const name = (nameInput && nameInput.value || '').trim() || 'مستخدم ميزاني';
+        if (!message) {
+          setStatus('اكتب رسالتك الأول قبل الإرسال.', 'error');
+          return;
+        }
+
+        if (!FEEDBACK_ENDPOINT) {
+          setStatus('الواجهة جاهزة — لإرسال الرسائل فعلياً لصندوقك، ضع رابط Formspree أو Google Apps Script في متغير FEEDBACK_ENDPOINT داخل index.html.', 'warn');
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'جاري الإرسال...';
+        }
+        try {
+          const payload = {
+            name,
+            type: selectedType,
+            message,
+            goal: (typeof state === 'object' && state && state.goal) ? state.goal : '',
+            appVersion: typeof CURRENT_APP_VERSION === 'string' ? CURRENT_APP_VERSION : '1.0.0',
+            sentAt: new Date().toISOString()
+          };
+          const res = await fetch(FEEDBACK_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          setStatus(`شكراً يا ${name.split(/\s+/)[0]}! رسالتك وصلت وهنراجعها في أقرب وقت.`, 'success');
+          if (msgInput) msgInput.value = '';
+          setTimeout(closeModal, 1800);
+        } catch (err) {
+          setStatus('تعذّر إرسال الرسالة دلوقتي، تأكد من الاتصال بالإنترنت وجرب تاني.', 'error');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'إرسال الرسالة';
+          }
+        }
+      });
+    })();
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', (event) => {
         if (event.data && event.data.type === 'APP_UPDATED') {
@@ -2479,11 +2984,56 @@
 
     const NOTICE_DISMISSED_KEY = 'mizani_dismissed_notice_v1';
     const NOTICE_STYLES = {
-      welcome: { header: 'from-emerald-600 via-teal-600 to-cyan-600', icon: '👋' },
-      info:    { header: 'from-sky-600 via-indigo-600 to-blue-600', icon: '💡' },
-      warning: { header: 'from-amber-500 via-orange-500 to-amber-600', icon: '⚠️' },
-      update:  { header: 'from-indigo-600 via-violet-600 to-fuchsia-600', icon: '🚀' }
+      welcome: {
+        header: 'from-emerald-600 via-teal-600 to-cyan-600',
+        button: 'from-emerald-600 via-teal-600 to-cyan-600 shadow-emerald-500/25',
+        icon: '👋'
+      },
+      info: {
+        header: 'from-sky-600 via-indigo-600 to-blue-600',
+        button: 'from-sky-600 via-indigo-600 to-blue-600 shadow-sky-500/25',
+        icon: '💡'
+      },
+      warning: {
+        header: 'from-amber-500 via-orange-500 to-amber-600',
+        button: 'from-amber-500 via-orange-500 to-amber-600 shadow-amber-500/25',
+        icon: '⚠️'
+      },
+      update: {
+        header: 'from-indigo-600 via-violet-600 to-fuchsia-600',
+        button: 'from-indigo-600 via-violet-600 to-fuchsia-600 shadow-indigo-500/25',
+        icon: '🚀'
+      }
     };
+
+    function getNoticeUserName() {
+      try {
+        if (typeof state === 'object' && state && state.profile && typeof state.profile.name === 'string' && state.profile.name.trim()) {
+          return state.profile.name.trim().split(/\s+/)[0];
+        }
+        const raw = localStorage.getItem('mizani_pwa_state_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const n = parsed && ((parsed.profile && parsed.profile.name) || parsed.userName);
+          if (typeof n === 'string' && n.trim()) {
+            return n.trim().split(/\s+/)[0];
+          }
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function personalizeNoticeText(text, firstName) {
+      const str = String(text || '');
+      if (firstName) {
+        return str.replace(/\{name\}/g, firstName);
+      }
+      return str
+        .replace(/\s*يا\s*\{name\}/g, '')
+        .replace(/\{name\}/g, '')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim();
+    }
 
     function closeRemoteNotice(noticeId) {
       const modal = document.getElementById('remoteNoticeModal');
@@ -2509,6 +3059,8 @@
         const header = document.getElementById('remoteNoticeHeader');
         const iconEl = document.getElementById('remoteNoticeIcon');
         const titleEl = document.getElementById('remoteNoticeTitle');
+        const greetWrap = document.getElementById('remoteNoticeGreetingWrap');
+        const greetEl = document.getElementById('remoteNoticeGreeting');
         const msgEl = document.getElementById('remoteNoticeMessage');
         const linkEl = document.getElementById('remoteNoticeLink');
         const dismissBtn = document.getElementById('remoteNoticeDismissBtn');
@@ -2516,11 +3068,23 @@
         if (!modal || !header || !titleEl || !msgEl || !dismissBtn || !closeBtn) return;
 
         const style = NOTICE_STYLES[data.type] || NOTICE_STYLES.welcome;
-        header.className = `px-5 py-4 bg-gradient-to-l ${style.header} text-white flex items-center justify-between gap-3`;
+        const firstName = getNoticeUserName();
+
+        header.className = `relative px-5 pt-5 pb-4 bg-gradient-to-l ${style.header} text-white`;
+        dismissBtn.className = `flex-1 px-4 py-3 rounded-2xl bg-gradient-to-l ${style.button} text-white text-xs sm:text-sm font-extrabold shadow-lg hover:opacity-95 active:scale-[0.98] transition`;
         if (iconEl) iconEl.textContent = style.icon;
-        titleEl.textContent = String(data.title || 'رسالة من ميزاني');
-        msgEl.textContent = String(data.message);
+        titleEl.textContent = personalizeNoticeText(data.title || 'رسالة من ميزاني', firstName);
+        msgEl.textContent = personalizeNoticeText(data.message, firstName);
         dismissBtn.textContent = String(data.buttonText || 'فهمت');
+
+        if (greetWrap && greetEl) {
+          if (firstName) {
+            greetEl.textContent = `أهلاً يا ${firstName} 👋`;
+            greetWrap.classList.remove('hidden');
+          } else {
+            greetWrap.classList.add('hidden');
+          }
+        }
 
         if (linkEl) {
           const url = typeof data.linkUrl === 'string' ? data.linkUrl.trim() : '';
@@ -2604,25 +3168,110 @@
     }
   </script>
 
-  <!-- Remote Notice Modal (controlled via notice.json on GitHub) -->
-  <div id="remoteNoticeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-    <div id="remoteNoticeCard" class="w-full max-w-sm rounded-3xl overflow-hidden bg-white dark:bg-slate-800 shadow-2xl border border-slate-200/80 dark:border-slate-700/80 fade-in">
-      <div id="remoteNoticeHeader" class="px-5 py-4 bg-gradient-to-l from-emerald-600 via-teal-600 to-cyan-600 text-white flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span id="remoteNoticeIcon" class="w-9 h-9 rounded-2xl bg-white/20 flex items-center justify-center text-lg shrink-0">📢</span>
-          <h3 id="remoteNoticeTitle" class="text-base font-extrabold leading-snug break-words">رسالة من ميزاني</h3>
+  
+  
+  <!-- Luxury Goal Completion Certificate Modal -->
+  <div id="certificateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-2xl rounded-[28px] overflow-hidden bg-slate-900 border border-amber-400/40 shadow-2xl fade-in">
+      <div class="px-5 py-3.5 bg-gradient-to-l from-emerald-900 via-teal-900 to-slate-900 border-b border-amber-400/25 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-amber-300 font-extrabold text-sm">
+          <span>🏆</span>
+          <span>شهادة تقدير وإنجاز — ميزاني</span>
         </div>
-        <button id="remoteNoticeCloseBtn" type="button" aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold transition shrink-0">✕</button>
+        <button id="closeCertificateBtn" type="button" aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 bg-slate-950/60">
+        <div class="rounded-2xl overflow-hidden border border-amber-400/35 shadow-xl">
+          <canvas id="certificateCanvas" width="1600" height="900" class="w-full h-auto block"></canvas>
+        </div>
+        <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
+          <button id="downloadCertificateBtn" type="button"
+            class="flex-1 h-11 px-4 rounded-2xl bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-500 hover:opacity-95 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/25 transition">
+            ⬇️ تحميل الشهادة كصورة (PNG)
+          </button>
+          <button id="closeCertificateFooterBtn" type="button"
+            class="px-5 h-11 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+            إغلاق
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Feedback & Suggestions Modal -->
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-[28px] overflow-hidden bg-white dark:bg-slate-900 shadow-2xl shadow-slate-900/40 border border-slate-200/80 dark:border-slate-700/70 fade-in">
+      <div class="px-5 pt-5 pb-4 bg-gradient-to-l from-emerald-600 via-teal-600 to-cyan-600 text-white flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center text-xl shrink-0">💬</span>
+          <div class="min-w-0">
+            <span class="inline-flex items-center px-2 py-0.5 mb-1 rounded-full bg-white/20 text-[10px] font-extrabold">ميزاني • mz apps</span>
+            <h3 class="text-base font-extrabold leading-snug">رأيك واقتراحاتك</h3>
+          </div>
+        </div>
+        <button id="closeFeedbackBtn" type="button" aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm font-bold transition shrink-0">✕</button>
+      </div>
+
+      <form id="feedbackForm" class="p-5 space-y-4">
+        <div>
+          <label for="fbNameInput" class="block text-xs font-extrabold text-slate-700 dark:text-slate-200 mb-1.5">الاسم</label>
+          <input id="fbNameInput" type="text" maxlength="60" placeholder="اكتب اسمك (اختياري)"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-200 mb-1.5">نوع الرسالة</label>
+          <div id="fbTypeGroup" class="grid grid-cols-2 gap-2">
+            <button type="button" data-fb-type="اقتراح ميزة" class="fb-type-btn px-3 py-2 rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-200 text-xs font-extrabold transition">💡 اقتراح ميزة</button>
+            <button type="button" data-fb-type="أكلة مصرية ناقصة" class="fb-type-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition">🍲 أكلة ناقصة</button>
+            <button type="button" data-fb-type="رأيي في التطبيق" class="fb-type-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition">⭐ رأيي في التطبيق</button>
+            <button type="button" data-fb-type="مشكلة فنية" class="fb-type-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition">🛠️ مشكلة فنية</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="fbMessageInput" class="block text-xs font-extrabold text-slate-700 dark:text-slate-200 mb-1.5">رسالتك</label>
+          <textarea id="fbMessageInput" rows="3" maxlength="800" required placeholder="اكتب فكرتك أو رأيك هنا..."
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition resize-none leading-relaxed"></textarea>
+        </div>
+
+        <p id="fbStatusText" class="hidden text-xs font-bold px-3.5 py-2.5 rounded-2xl"></p>
+
+        <div class="flex gap-2.5 pt-1">
+          <button id="cancelFeedbackBtn" type="button" class="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-extrabold hover:bg-slate-200 dark:hover:bg-slate-700 transition">إلغاء</button>
+          <button id="submitFeedbackBtn" type="submit" class="flex-1 px-4 py-3 rounded-2xl bg-gradient-to-l from-emerald-600 via-teal-600 to-cyan-600 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-emerald-500/25 hover:opacity-95 active:scale-[0.98] transition">إرسال الرسالة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Remote Notice Modal (controlled via notice.json on GitHub) -->
+  <div id="remoteNoticeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md">
+    <div id="remoteNoticeCard" class="w-full max-w-sm rounded-[28px] overflow-hidden bg-white dark:bg-slate-900 shadow-2xl shadow-slate-900/40 border border-slate-200/80 dark:border-slate-700/70 fade-in">
+      <div id="remoteNoticeHeader" class="relative px-5 pt-5 pb-4 bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 text-white">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span id="remoteNoticeIcon" class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center text-xl shadow-inner shrink-0">🚀</span>
+            <div class="min-w-0">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 mb-1 rounded-full bg-white/20 text-[10px] font-extrabold tracking-wide">mz apps • رسالة جديدة</span>
+              <h3 id="remoteNoticeTitle" class="text-base font-extrabold leading-snug break-words">رسالة من ميزاني</h3>
+            </div>
+          </div>
+          <button id="remoteNoticeCloseBtn" type="button" aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm font-bold transition shrink-0">✕</button>
+        </div>
       </div>
       <div class="p-5 space-y-4">
-        <p id="remoteNoticeMessage" class="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line"></p>
-        <div class="flex flex-col sm:flex-row gap-2.5">
+        <div id="remoteNoticeGreetingWrap" class="hidden">
+          <span id="remoteNoticeGreeting" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold"></span>
+        </div>
+        <p id="remoteNoticeMessage" class="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-7 whitespace-pre-line"></p>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
           <a id="remoteNoticeLink" href="#" target="_blank" rel="noopener noreferrer"
-            class="hidden flex-1 text-center px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-extrabold hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+            class="hidden flex-1 text-center px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-extrabold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
             فتح الرابط
           </a>
           <button id="remoteNoticeDismissBtn" type="button"
-            class="flex-1 px-4 py-2.5 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 text-white text-xs sm:text-sm font-extrabold shadow-md hover:opacity-95 transition">
+            class="flex-1 px-4 py-3 rounded-2xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-500/25 hover:opacity-95 active:scale-[0.98] transition">
             فهمت
           </button>
         </div>

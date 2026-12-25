@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mezan-pwa-v4';
+const CACHE_NAME = 'mezan-pwa-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
