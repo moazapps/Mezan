@@ -1,13 +1,25 @@
 export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const { rating, message, userName, appVersion } = req.body;
+    const body = req.body || {};
+    const rating = body.rating;
+    const message = body.message || body.comment || '';
+    const userName = body.userName || body.name || 'غير محدد';
+    const appVersion = body.appVersion || '';
 
-    if (!rating || !message) {
-      return res.status(400).json({ error: 'التقييم والرسالة مطلوبين' });
+    if (!rating) {
+      return res.status(400).json({ error: 'التقييم مطلوب' });
     }
 
     const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -20,10 +32,10 @@ export default async function handler(req, res) {
     const text = [
       '⭐ تقييم جديد لتطبيق Mezan',
       `التقييم: ${rating}/5`,
-      userName ? `المستخدم: ${userName}` : 'المستخدم: غير محدد',
+      `المستخدم: ${userName}`,
       appVersion ? `الإصدار: ${appVersion}` : '',
       '',
-      `الرسالة: ${message}`
+      message ? `الرسالة: ${message}` : 'الرسالة: بدون تعليق'
     ].filter(Boolean).join('\n');
 
     const telegramResponse = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
