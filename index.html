@@ -3109,21 +3109,46 @@
         if (e.target === modal) closeModal();
       });
 
-      submitBtn.addEventListener('click', () => {
+      submitBtn.addEventListener('click', async () => {
         if (selectedRating === 0) {
           showToast('اختر عدد النجوم الأول ⭐');
           return;
         }
         const comment = (commentEl.value || '').trim();
-        localStorage.setItem('mizani_user_rating', JSON.stringify({
-          rating: selectedRating,
-          comment,
-          date: todayISO()
-        }));
-        closeModal();
-        commentEl.value = '';
-        updateStars(0);
-        showToast(`شكراً لتقييمك (${selectedRating}/5) ⭐`);
+        const userName = (state.profile && state.profile.name ? state.profile.name.trim() : '') || 'مستخدم ميزاني';
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'جاري الإرسال...';
+
+        try {
+          const res = await fetch('https://mezan-tan.vercel.app/api/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              rating: selectedRating,
+              comment,
+              name: userName,
+              date: todayISO()
+            })
+          });
+
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          localStorage.setItem('mizani_user_rating', JSON.stringify({
+            rating: selectedRating,
+            comment,
+            date: todayISO()
+          }));
+          closeModal();
+          commentEl.value = '';
+          updateStars(0);
+          showToast(`شكراً لتقييمك (${selectedRating}/5) ⭐ تم الإرسال بنجاح`);
+        } catch (err) {
+          showToast('تعذر إرسال التقييم حالياً، تأكد من الاتصال بالإنترنت');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        }
       });
     })();
   </script>
