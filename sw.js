@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mezan-pwa-v10';
+const CACHE_NAME = 'mezan-pwa-v11';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -38,6 +38,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
+
+  if (reqUrl.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   if (reqUrl.pathname.endsWith('/notice.json') || reqUrl.pathname === '/notice.json') {
     event.respondWith(fetch(event.request, { cache: 'no-store' }));

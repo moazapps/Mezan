@@ -27,3 +27,11 @@
 3. لتعطيل الرسالة مؤقتاً، خلّي `"active": false`.
 4. أنواع التصميم المتاحة لـ `type`: `"welcome"` (أخضر)، `"info"` (أزرق)، `"warning"` (برتقالي)، `"update"` (بنفسجي).
 5. لإضافة زر رابط اختياري، املأ `linkUrl` (يبدأ بـ `https://`) و`linkText`.
+
+
+## نظام التقييم والآراء (Telegram Bot + Vercel)
+- تم إضافة زرار ونافذة «قيّم التطبيق أو ابعت رأيك» داخل إعدادات الهدف في `index.html`.
+- المسار الخلفي موجود في `api/feedback.js` ويعمل كـ Serverless Function على Vercel.
+- تأكد من إضافة متغيرات البيئة التالية في إعدادات المشروع على Vercel:
+  - `TELEGRAM_BOT_TOKEN`
+  - `TELEGRAM_CHAT_ID`
