@@ -39,11 +39,6 @@ self.addEventListener('fetch', (event) => {
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
-  if (reqUrl.pathname.startsWith('/api/')) {
-    event.respondWith(fetch(event.request));
-    return;
-  }
-
   if (reqUrl.pathname.endsWith('/notice.json') || reqUrl.pathname === '/notice.json') {
     event.respondWith(fetch(event.request, { cache: 'no-store' }));
     return;

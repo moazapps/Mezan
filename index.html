@@ -250,6 +250,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
           </svg>
         </button>
+        <button id="openRateBtn" type="button" aria-label="قيّم التطبيق" title="قيّم التطبيق"
+          class="h-10 px-3 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 flex items-center gap-1.5 text-sm font-bold transition">
+          <span>⭐</span>
+          <span class="hidden sm:inline">قيّمنا</span>
+        </button>
         <button id="openGoalBtn" type="button"
           class="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1.5 text-sm font-semibold transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -857,11 +862,6 @@
             تفعيل
           </button>
         </div>
-        
-        <button id="openRateModalBtn" type="button"
-          class="w-full h-10 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 text-xs font-extrabold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/20 transition mb-3">
-          ⭐ قيّم التطبيق أو ابعت رأيك
-        </button>
         <p class="text-xs font-bold text-slate-500 dark:text-slate-400">نسخ احتياطي للبيانات (محفوظة على جهازك)</p>
         <div class="grid grid-cols-2 gap-2">
           <button id="exportBtn" type="button"
@@ -3038,83 +3038,65 @@
         checkRemoteNotice();
       });
     }
-  
-    // Rate Us Modal Logic
+
+    // Rate App Modal Logic
     (function initRateModal() {
-      const openBtn = document.getElementById('openRateModalBtn');
+      const openBtn = document.getElementById('openRateBtn');
       const modal = document.getElementById('rateModal');
-      const closeBtn = document.getElementById('closeRateModalBtn');
+      const closeBtn = document.getElementById('closeRateBtn');
       const submitBtn = document.getElementById('submitRateBtn');
-      const msgInput = document.getElementById('rateMessageInput');
-      const stars = document.querySelectorAll('.rate-star');
-      if (!modal || !submitBtn) return;
+      const commentEl = document.getElementById('rateComment');
+      const starBtns = document.querySelectorAll('#rateStars .star-btn');
+      if (!openBtn || !modal) return;
 
       let selectedRating = 0;
 
-      function paintStars(val) {
-        stars.forEach((s) => {
-          const n = Number(s.dataset.star);
-          s.classList.toggle('text-amber-400', n <= val);
-          s.classList.toggle('text-slate-300', n > val);
-          s.classList.toggle('dark:text-slate-600', n > val);
+      const updateStars = (val) => {
+        selectedRating = val;
+        starBtns.forEach((btn) => {
+          const s = Number(btn.dataset.star);
+          btn.classList.toggle('opacity-100', s <= val);
+          btn.classList.toggle('opacity-40', s > val);
+          btn.classList.toggle('scale-110', s <= val);
         });
-      }
+      };
 
-      function open() {
-        if (typeof closeGoalModal === 'function') closeGoalModal();
-        selectedRating = 0;
-        paintStars(0);
-        if (msgInput) msgInput.value = '';
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
+      starBtns.forEach((btn) => {
+        btn.addEventListener('click', () => updateStars(Number(btn.dataset.star)));
+      });
 
-      function close() {
+      const closeModal = () => {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
-      }
+      };
 
-      if (openBtn) openBtn.addEventListener('click', open);
-      if (closeBtn) closeBtn.addEventListener('click', close);
-      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-
-      stars.forEach((s) => {
-        s.addEventListener('click', () => {
-          selectedRating = Number(s.dataset.star);
-          paintStars(selectedRating);
-        });
+      openBtn.addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
       });
 
-      submitBtn.addEventListener('click', async () => {
-        if (!selectedRating) {
-          showToast('من فضلك اختار عدد النجوم الأول ⭐');
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      submitBtn.addEventListener('click', () => {
+        if (selectedRating === 0) {
+          showToast('اختر عدد النجوم الأول ⭐');
           return;
         }
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'جاري الإرسال...';
-        try {
-          const res = await fetch('/api/feedback', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              rating: selectedRating,
-              message: msgInput ? msgInput.value.trim() : '',
-              userName: (state && state.profile && state.profile.name) || '',
-              appVersion: typeof CURRENT_APP_VERSION !== 'undefined' ? CURRENT_APP_VERSION : '1.0.0',
-            }),
-          });
-          if (!res.ok) throw new Error('Failed');
-          close();
-          showToast('شكراً لتقييمك! رسالتك وصلتنا بنجاح 💚');
-        } catch (err) {
-          showToast('تعذر إرسال التقييم حالياً، تأكد من الاتصال وحاول تاني');
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'إرسال التقييم';
-        }
+        const comment = (commentEl.value || '').trim();
+        localStorage.setItem('mizani_user_rating', JSON.stringify({
+          rating: selectedRating,
+          comment,
+          date: todayISO()
+        }));
+        closeModal();
+        commentEl.value = '';
+        updateStars(0);
+        showToast(`شكراً لتقييمك (${selectedRating}/5) ⭐`);
       });
     })();
-
   </script>
 
   
@@ -3181,29 +3163,30 @@
   </div>
 
 
-  <!-- Rate Us Modal -->
-  <div id="rateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 shadow-2xl fade-in">
+  <!-- Rate App Modal -->
+  <div id="rateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 shadow-2xl fade-in text-center">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-extrabold">قيّم تجربتك مع ميزاني ⭐</h3>
-        <button id="closeRateModalBtn" type="button" aria-label="إغلاق"
+        <h2 class="text-lg font-extrabold">قيّم تطبيق ميزاني ⭐</h2>
+        <button id="closeRateBtn" type="button" aria-label="إغلاق"
           class="w-8 h-8 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500">✕</button>
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">رأيك بيساعدنا نطور التطبيق والمميزات اللي بتهمك.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">رأيك يهمنا جداً عشان نطور التطبيق ليك!</p>
 
-      <div id="rateStarsWrap" class="flex items-center justify-center gap-2 mb-4" dir="ltr">
-        <button type="button" data-star="1" class="rate-star text-3xl text-slate-300 dark:text-slate-600 transition hover:scale-110">★</button>
-        <button type="button" data-star="2" class="rate-star text-3xl text-slate-300 dark:text-slate-600 transition hover:scale-110">★</button>
-        <button type="button" data-star="3" class="rate-star text-3xl text-slate-300 dark:text-slate-600 transition hover:scale-110">★</button>
-        <button type="button" data-star="4" class="rate-star text-3xl text-slate-300 dark:text-slate-600 transition hover:scale-110">★</button>
-        <button type="button" data-star="5" class="rate-star text-3xl text-slate-300 dark:text-slate-600 transition hover:scale-110">★</button>
+      <!-- Stars -->
+      <div id="rateStars" class="flex justify-center gap-2 mb-4 text-3xl" dir="ltr">
+        <button type="button" data-star="1" class="star-btn opacity-40 hover:scale-110 transition">⭐</button>
+        <button type="button" data-star="2" class="star-btn opacity-40 hover:scale-110 transition">⭐</button>
+        <button type="button" data-star="3" class="star-btn opacity-40 hover:scale-110 transition">⭐</button>
+        <button type="button" data-star="4" class="star-btn opacity-40 hover:scale-110 transition">⭐</button>
+        <button type="button" data-star="5" class="star-btn opacity-40 hover:scale-110 transition">⭐</button>
       </div>
 
-      <textarea id="rateMessageInput" rows="3" maxlength="500" placeholder="اكتب رأيك أو أي ميزة نفسك نضيفها... (اختياري)"
-        class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 mb-4 resize-none"></textarea>
+      <textarea id="rateComment" rows="3" maxlength="300" placeholder="اكتب رأيك أو اقتراحك هنا (اختياري)..."
+        class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 mb-4"></textarea>
 
       <button id="submitRateBtn" type="button"
-        class="w-full h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white font-extrabold text-sm shadow-sm shadow-emerald-500/25 transition">
+        class="w-full h-11 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-sm shadow-amber-500/25 transition">
         إرسال التقييم
       </button>
     </div>
