@@ -22,10 +22,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'التقييم مطلوب' });
     }
 
-    const token = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
+    // trim بتشيل أي مسافة أو سطر جديد اتلصقوا بالغلط
+    const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim().replace(/^bot/i, '');
+    const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
 
     if (!token || !chatId) {
+      console.error('ENV', { hasToken: !!token, hasChatId: !!chatId });
       return res.status(500).json({ error: 'إعدادات تليجرام مش موجودة في السيرفر' });
     }
 
@@ -49,11 +51,13 @@ export default async function handler(req, res) {
 
     if (!telegramResponse.ok) {
       const errorData = await telegramResponse.json();
+      console.error('TELEGRAM', telegramResponse.status, errorData.description);
       return res.status(500).json({ error: 'فشل الإرسال لتليجرام', details: errorData });
     }
 
     return res.status(200).json({ success: true, message: 'تم إرسال التقييم بنجاح' });
   } catch (error) {
+    console.error('SERVER', error.message);
     return res.status(500).json({ error: 'حصل خطأ في السيرفر', details: error.message });
   }
 }
