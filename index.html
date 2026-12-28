@@ -1153,7 +1153,7 @@
       </a>
 </div>
 <!-- Today's Dual Date (Gregorian & Hijri) -->
-<div class="mb-4 px-3.5 py-2 rounded-2xl bg-white/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300" id="todayDateBar">
+<div class="hidden" id="todayDateBar">
 <span class="truncate" id="todayGregorianText">—</span>
 <span class="text-emerald-700 dark:text-emerald-400 font-bold truncate" id="todayHijriText">—</span>
 </div>
@@ -1179,8 +1179,7 @@
 </nav>
 <!-- TAB 1: OVERVIEW -->
 <main class="tab-panel space-y-5 fade-in" id="tab-overview">
-      <div id="healthAlert" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 px-4 py-3 text-xs font-bold text-amber-900 dark:text-amber-200" role="alert"></div>
-      <div id="backupReminder" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 px-4 py-3 text-xs font-bold text-amber-900 dark:text-amber-200">
+      <div id="backupReminder" style="display:none!important" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 px-4 py-3 text-xs font-bold text-amber-900 dark:text-amber-200">
         <p>💾 بياناتك على جهازك بس. خد نسخة احتياطية عشان ما تضيعش.</p>
         <div class="flex gap-2 mt-2">
           <button id="backupNowBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white">صدّر دلوقتي</button>
@@ -1188,15 +1187,10 @@
         </div>
       </div>
 <!-- Weekly Weigh-in Reminder Banner -->
-<div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 px-4 py-3 flex items-center justify-between gap-3" id="weighReminderBanner">
-<div class="flex items-center gap-2.5 min-w-0">
-<span aria-hidden="true" class="text-lg shrink-0">⏰</span>
-<p class="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-200 truncate" id="weighReminderText">موعد الوزن الأسبوعي: الجمعة</p>
-</div>
-<button class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition" id="reminderActionBtn" type="button">
-          سجّل الآن
-        </button>
-</div>
+<details class="hidden rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 px-4 py-3" id="weighReminderDetails">
+<summary class="cursor-pointer list-none flex items-center justify-between gap-3"><span class="flex items-center gap-2.5"><span aria-hidden="true" class="text-lg">⏰</span><span class="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-200" id="weighReminderText">موعد الوزن الأسبوعي: الجمعة</span></span><span class="text-xs font-bold text-emerald-700 dark:text-emerald-200">عرض التذكير⌄</span></summary>
+<div class="pt-3 flex justify-end"><button class="hidden px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition" id="reminderActionBtn" type="button">سجّل الآن</button></div>
+</details>
 <!-- Hero Progress Card -->
 <section class="rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 dark:from-emerald-800 dark:via-teal-900 dark:to-slate-900 text-white p-5 sm:p-6 shadow-lg shadow-emerald-600/20 border border-white/15">
 <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
@@ -1218,10 +1212,10 @@
 <div class="w-full h-3 rounded-full bg-white/25 overflow-hidden mb-3">
 <div class="progress-fill h-full rounded-full bg-gradient-to-l from-amber-300 via-yellow-200 to-white" id="weightProgressBar" style="width: 0%;"></div>
 </div>
-<div class="flex flex-wrap justify-between gap-1 text-xs font-semibold text-emerald-100 tabular">
+<div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-emerald-100 tabular">
 <span id="startLabel">البداية: 55 كجم</span>
 <span id="paceLabel">المعدل المطلوب: +0.6 كجم / أسبوع</span>
-<span id="targetLabel">الهدف: —</span>
+<span id="targetLabel" class="inline-flex items-center gap-1.5 rounded-xl bg-white/20 border border-white/30 px-3 py-2 text-sm font-extrabold text-white shadow-sm">🎯 الهدف: —</span>
 </div>
 <!-- Quick Actions -->
 <div class="grid grid-cols-2 gap-3 mt-5">
@@ -1317,22 +1311,14 @@
   </details>
 </div>
 </details>
-<!-- Chart Card -->
-<section class="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 p-5 sm:p-6 shadow-sm">
-<div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-<div>
-<h2 class="text-base font-extrabold">منحنى التقدم</h2>
-<p class="text-xs text-slate-500 dark:text-slate-400">الوزن الفعلي مقارنة بالمسار المستهدف</p>
-</div>
-<div class="flex items-center gap-4 text-xs font-semibold">
-<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>الوزن الفعلي</span>
-<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span>المسار المستهدف</span>
-</div>
-</div>
-<div class="relative h-64 sm:h-72 w-full">
+<!-- Chart Card: collapsed until requested -->
+<details class="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 p-5 sm:p-6 shadow-sm" id="progressChartDetails">
+<summary class="cursor-pointer list-none flex items-center justify-between gap-3"><span><span class="block text-base font-extrabold">📈 منحنى التقدم</span><span class="block text-xs text-slate-500 dark:text-slate-400 mt-1">اضغط لعرض الوزن الفعلي مقارنة بالمسار المستهدف</span></span><span class="text-emerald-600 font-bold text-sm">عرض المنحنى ⌄</span></summary>
+<div class="pt-4"><div class="relative h-64 sm:h-72 w-full">
 <canvas id="weightChart"></canvas>
 </div>
-</section>
+</div>
+</details>
 <!-- Coming Soon Teaser: Dr. Diet AI -->
 <section class="rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 text-white p-4 sm:p-5 shadow-md shadow-indigo-500/20 flex items-center gap-3.5">
 <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl shrink-0">🤖</div>
@@ -1416,8 +1402,9 @@
 </div>
 </div>
 <!-- Personal Macro Targets + Meal Ideas -->
-<section class="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 p-4 shadow-sm space-y-3">
-  <div class="flex items-center justify-between gap-2"><div><h3 class="text-sm font-extrabold">🍽️ وجبات مناسبة للسعرات المتبقية</h3><p class="text-[11px] text-slate-500 dark:text-slate-400">اقتراحات من وجباتك المفضلة</p></div><span class="text-xl">✨</span></div>
+<details class="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 p-4 shadow-sm space-y-3" id="smartMealsDetails">
+  <summary class="cursor-pointer list-none flex items-center justify-between gap-2"><span><span class="block text-sm font-extrabold">🍽️ وجبات مقترحة</span><span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1">اضغط لعرض اقتراحات تناسب السعرات المتبقية</span></span><span class="text-xl">✨</span></summary>
+  <div class="pt-3">
   <div id="smartMealSuggestions" class="space-y-2"><p class="text-xs text-slate-400">احفظ وجباتك المفضلة لتظهر لك اقتراحات مناسبة.</p></div>
   <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
     <summary class="cursor-pointer text-xs font-extrabold">إعداد أهداف البروتين والكارب والدهون</summary>
@@ -1428,7 +1415,8 @@
     </div>
     <button id="saveMacroTargetsBtn" type="button" class="w-full h-10 mt-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">حفظ الأهداف</button>
   </details>
-</section>
+  </div>
+</details>
 <!-- Add Meal Form -->
 <div class="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 p-5 shadow-sm">
 <div class="flex items-center justify-between gap-2 mb-2">
@@ -3839,19 +3827,33 @@
     }
 
     function checkWeeklyWeighNotification() {
-      const weighDay = Number(state.profile.weighDay !== undefined ? state.profile.weighDay : 5);
-      const today = todayISO();
-      const nowDay = new Date().getDay();
-      const loggedToday = state.weights.some((w) => w.date === today);
-      if (nowDay !== weighDay || loggedToday) return;
+      // يظهر تذكير الوزن يوم الخميس مرة واحدة فقط كل أسبوع، وليس داخل الصفحة الرئيسية.
+      const now = new Date();
+      const reminderDay = 4; // Thursday (Sunday = 0)
+      if (now.getDay() !== reminderDay) return;
+
+      // ISO week key: يمنع تكرار التنبيه عند فتح التطبيق أكثر من مرة في نفس الخميس.
+      const weekDate = new Date(now);
+      weekDate.setHours(0, 0, 0, 0);
+      weekDate.setDate(weekDate.getDate() + 4 - (weekDate.getDay() || 7));
+      const yearStart = new Date(weekDate.getFullYear(), 0, 1);
+      const weekNumber = Math.ceil((((weekDate - yearStart) / 86400000) + 1) / 7);
+      const weekKey = `${weekDate.getFullYear()}-W${String(weekNumber).padStart(2, '0')}`;
       try {
-        if (localStorage.getItem(NOTIF_LOG_KEY) === today) return;
-        localStorage.setItem(NOTIF_LOG_KEY, today);
+        if (localStorage.getItem(NOTIF_LOG_KEY) === weekKey) return;
+        localStorage.setItem(NOTIF_LOG_KEY, weekKey);
       } catch (e) {}
-      sendLocalNotification(
-        '⏰ النهاردة يوم الوزن الأسبوعي!',
-        `يوم ${DAY_NAMES[weighDay]} — اوزن الصبح على معدة فاضية وسجّل وزنك في ميزاني.`
-      );
+
+      const today = todayISO();
+      const loggedToday = state.weights.some((w) => w.date === today);
+      const message = loggedToday
+        ? 'سجلت وزنك بالفعل اليوم. أحسنت! حافظ على تسجيل الوزن أسبوعياً.'
+        : 'النهارده الخميس — افتكر تسجل وزنك الأسبوعي في ميزاني.';
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        sendLocalNotification('⏰ تذكير الوزن الأسبوعي', message);
+      } else {
+        showToast(message);
+      }
     }
 
     document.getElementById('enableNotifBtn').addEventListener('click', () => {
