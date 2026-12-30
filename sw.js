@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mezan-pwa-v14';
+const CACHE_NAME = 'mezan-pwa-v15';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -18,8 +18,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      const hadOld = keys.some((k) => k !== CACHE_NAME);
-      return Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      const hadOld = keys.some((k) => k.startsWith('mezan-pwa-') && k !== CACHE_NAME);
+      return Promise.all(keys.filter((k) => k.startsWith('mezan-pwa-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
         .then(() => self.clients.claim())
         .then(() => {
           if (hadOld) {
